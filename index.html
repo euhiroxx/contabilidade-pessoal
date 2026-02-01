@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Financeiro by Hiro v3.0</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        hiro: {
+                            dark: '#050b14',     // Fundo super escuro
+                            panel: '#0f172a',    // Painéis
+                            primary: '#00f2ff',  // Ciano Elétrico (Entradas/Tech)
+                            accent: '#7000ff',   // Roxo Neon
+                            danger: '#ff003c',   // Vermelho Cyber (Saídas)
+                            wealth: '#fbbf24'    // Dourado/Ambar (Investimentos)
+                        }
+                    },
+                    boxShadow: {
+                        'neon-blue': '0 0 10px rgba(0, 242, 255, 0.5), 0 0 20px rgba(0, 242, 255, 0.3)',
+                        'neon-gold': '0 0 10px rgba(251, 191, 36, 0.5), 0 0 20px rgba(251, 191, 36, 0.3)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #050b14;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(112, 0, 255, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 242, 255, 0.05) 0%, transparent 20%);
+            min-height: 100vh;
+        }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #050b14; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #00f2ff; }
+
+        /* Inputs estilizados */
+        .hiro-input {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid #1e293b;
+            color: #fff;
+            transition: all 0.3s ease;
+        }
+        .hiro-input:focus {
+            border-color: #00f2ff;
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.15);
+            outline: none;
+        }
+    </style>
+</head>
+<body class="text-slate-300 font-sans pb-20">
+
+    <header class="border-b border-slate-800 bg-slate-900/50 backdrop-blur-xl sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            
+            <div class="flex items-center gap-4 group cursor-default">
+                <div class="relative w-12 h-12 flex items-center justify-center bg-slate-800 rounded-xl border border-slate-700 overflow-hidden shadow-neon-blue transition-transform duration-500 group-hover:scale-105">
+                    <div class="absolute inset-0 bg-gradient-to-tr from-hiro-accent/20 to-hiro-primary/20"></div>
+                    <i class="fa-solid fa-chart-line text-2xl text-hiro-primary relative z-10"></i>
+                    <div class="absolute bottom-0 w-full h-1 bg-gradient-to-r from-hiro-accent to-hiro-primary"></div>
+                </div>
+
+                <div class="flex flex-col">
+                    <h1 class="text-xl md:text-2xl font-bold text-white tracking-wide leading-none">
+                        GESTOR DE ATIVOS
+                    </h1>
+                    <div class="flex items-center gap-2 mt-1">
+                        <div class="h-[1px] w-8 bg-hiro-wealth"></div>
+                        <span class="text-[0.65rem] font-bold text-transparent bg-clip-text bg-gradient-to-r from-hiro-wealth to-hiro-primary tracking-[0.3em] uppercase">
+                            BY HIRO
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="resetData()" class="group relative px-4 py-2 text-xs font-bold text-hiro-danger border border-hiro-danger/30 rounded hover:bg-hiro-danger/10 transition overflow-hidden">
+                <span class="relative z-10 flex items-center gap-2">
+                    <i class="fa-solid fa-power-off"></i> RESET
+                </span>
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 md:p-8 space-y-8 fade-in">
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+            
+            <div class="bg-hiro-panel border border-slate-800 p-5 rounded-2xl relative overflow-hidden group hover:border-emerald-500/50 transition duration-300">
+                <div class="flex justify-between items-start mb-2">
+                    <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Receita Total</p>
+                    <i class="fa-solid fa-arrow-up text-emerald-500 text-xs bg-emerald-500/10 p-1.5 rounded"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-white" id="display-income">R$ 0,00</h2>
+                <div class="mt-3 h-1 w-full bg-slate-800 rounded overflow-hidden">
+                    <div class="h-full bg-emerald-500 w-full shadow-[0_0_8px_rgba(16,185,129,0.4)]"></div>
+                </div>
+            </div>
+
+            <div class="bg-hiro-panel border border-slate-800 p-5 rounded-2xl relative overflow-hidden group hover:border-hiro-danger/50 transition duration-300">
+                <div class="flex justify-between items-start mb-2">
+                    <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Despesas</p>
+                    <i class="fa-solid fa-arrow-down text-hiro-danger text-xs bg-hiro-danger/10 p-1.5 rounded"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-white" id="display-expense">R$ 0,00</h2>
+                <div class="mt-3 h-1 w-full bg-slate-800 rounded overflow-hidden">
+                    <div class="h-full bg-hiro-danger w-3/4 shadow-[0_0_8px_rgba(255,0,60,0.4)]"></div>
+                </div>
+            </div>
+
+            <div class="bg-hiro-panel border border-slate-800 p-5 rounded-2xl relative overflow-hidden group hover:border-hiro-wealth/50 transition duration-300">
+                <div class="absolute -right-4 -top-4 w-20 h-20 bg-hiro-wealth/5 rounded-full blur-xl"></div>
+                <div class="flex justify-between items-start mb-2">
+                    <p class="text-[10px] text-hiro-wealth font-bold uppercase tracking-widest">Investido</p>
+                    <i class="fa-solid fa-piggy-bank text-hiro-wealth text-xs bg-hiro-wealth/10 p-1.5 rounded"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-white" id="display-invest">R$ 0,00</h2>
+                <div class="mt-3 h-1 w-full bg-slate-800 rounded overflow-hidden">
+                    <div class="h-full bg-hiro-wealth w-1/2 shadow-[0_0_8px_rgba(251,191,36,0.4)]"></div>
+                </div>
+            </div>
+
+            <div class="bg-hiro-panel border border-slate-800 p-5 rounded-2xl relative overflow-hidden group hover:border-hiro-primary/50 transition duration-300">
+                <div class="flex justify-between items-start mb-2">
+                    <p class="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Saldo Livre</p>
+                    <i class="fa-solid fa-wallet text-hiro-primary text-xs bg-hiro-primary/10 p-1.5 rounded"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-white" id="display-balance">R$ 0,00</h2>
+                <p id="balance-message" class="text-[10px] mt-2 font-mono opacity-70">Calculando...</p>
+            </div>
+        </div>
+
+        <div class="bg-hiro-panel border border-slate-800 rounded-2xl p-6 md:p-8 relative">
+            <div class="absolute left-0 top-8 w-1 h-12 bg-gradient-to-b from-hiro-wealth to-hiro-primary rounded-r"></div>
+            
+            <h3 class="text-xl font-bold text-white mb-6 flex items-center gap-3">
+                <i class="fa-solid fa-bolt text-hiro-wealth"></i>
+                NOVA MOVIMENTAÇÃO
+            </h3>
+
+            <form id="transaction-form" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                <div class="md:col-span-2">
+                    <label class="block text-[10px] uppercase tracking-wider text-slate-500 mb-1">Tipo</label>
+                    <select id="input-type" class="hiro-input w-full p-3 rounded-lg cursor-pointer appearance-none text-sm font-bold text-white bg-slate-800">
+                        <option value="Saída" class="text-red-400">🔻 GASTO</option>
+                        <option value="Entrada" class="text-emerald-400">🔺 RECEITA</option>
+                        <option value="Investimento" class="text-amber-400">💎 INVESTIMENTO</option>
+                    </select>
+                </div>
+
+                <div class="md:col-span-4">
+                    <label class="block text-[10px] uppercase tracking-wider text-slate-500 mb-1">Descrição</label>
+                    <input type="text" id="input-desc" placeholder="Ex: Ações Apple, Poupança..." class="hiro-input w-full p-3 rounded-lg text-sm" required>
+                </div>
+
+                <div class="md:col-span-3">
+                    <label class="block text-[10px] uppercase tracking-wider text-slate-500 mb-1">Categoria</label>
+                    <select id="input-category" class="hiro-input w-full p-3 rounded-lg cursor-pointer text-sm">
+                        <optgroup label="Investimentos">
+                            <option value="Poupança">💰 Poupança</option>
+                            <option value="Renda Fixa">📄 Renda Fixa (CDB/Tesouro)</option>
+                            <option value="Ações">📈 Ações/FIIs</option>
+                            <option value="Cripto">₿ Criptomoedas</option>
+                            <option value="Reserva">🛡️ Reserva de Emergência</option>
+                        </optgroup>
+                        <optgroup label="Essenciais">
+                            <option value="Alimentação">🍔 Alimentação</option>
+                            <option value="Moradia">🏠 Moradia</option>
+                            <option value="Transporte">🚀 Transporte</option>
+                            <option value="Saúde">❤️ Saúde</option>
+                            <option value="Educação">📚 Educação</option>
+                        </optgroup>
+                        <optgroup label="Estilo de Vida">
+                            <option value="Lazer">🎮 Lazer</option>
+                            <option value="Tecnologia">💻 Tecnologia</option>
+                            <option value="Assinaturas">📺 Streaming</option>
+                            <option value="Pets">🐾 Pets</option>
+                            <option value="Beleza">💅 Pessoal</option>
+                        </optgroup>
+                        <optgroup label="Financeiro">
+                            <option value="Salário">💵 Salário/Renda</option>
+                            <option value="Cartão">💳 Cartão de Crédito</option>
+                            <option value="Outros">⚙️ Outros</option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <div class="md:col-span-2">
+                    <label class="block text-[10px] uppercase tracking-wider text-slate-500 mb-1">Valor</label>
+                    <input type="number" step="0.01" id="input-value" placeholder="0.00" class="hiro-input w-full p-3 rounded-lg text-sm" required>
+                </div>
+
+                <div class="md:col-span-1">
+                    <button type="submit" class="w-full h-[46px] bg-gradient-to-br from-hiro-wealth to-orange-500 rounded-lg text-black font-bold hover:shadow-neon-gold transition transform active:scale-95 flex items-center justify-center">
+                        <i class="fa-solid fa-plus"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-hiro-panel border border-slate-800 p-6 rounded-2xl h-80">
+                <h3 class="text-sm font-bold text-slate-400 uppercase mb-4 border-b border-slate-800 pb-2">Fluxo Financeiro</h3>
+                <div class="relative h-full pb-8">
+                    <canvas id="chartBar"></canvas>
+                </div>
+            </div>
+            <div class="bg-hiro-panel border border-slate-800 p-6 rounded-2xl h-80">
+                <h3 class="text-sm font-bold text-slate-400 uppercase mb-4 border-b border-slate-800 pb-2">Onde estou gastando? (Saídas)</h3>
+                <div class="relative h-full pb-8">
+                    <canvas id="chartPie"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-hiro-panel border border-slate-800 rounded-2xl overflow-hidden">
+            <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/50">
+                <h3 class="font-bold text-white text-sm">EXTRATO GERAL</h3>
+                <div class="flex gap-4 text-[10px] uppercase font-bold">
+                    <span class="text-emerald-500"><i class="fa-solid fa-circle text-[6px]"></i> Entradas</span>
+                    <span class="text-hiro-danger"><i class="fa-solid fa-circle text-[6px]"></i> Saídas</span>
+                    <span class="text-hiro-wealth"><i class="fa-solid fa-circle text-[6px]"></i> Investimentos</span>
+                </div>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="text-xs text-slate-500 uppercase bg-slate-900/30">
+                            <th class="p-4 font-semibold">Descrição</th>
+                            <th class="p-4 font-semibold">Categoria</th>
+                            <th class="p-4 font-semibold text-center">Tipo</th>
+                            <th class="p-4 font-semibold text-right">Valor</th>
+                            <th class="p-4 font-semibold text-center">Opções</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="text-sm divide-y divide-slate-800">
+                        </tbody>
+                </table>
+            </div>
+            <div id="empty-msg" class="hidden py-16 text-center">
+                <i class="fa-solid fa-folder-open text-4xl text-slate-700 mb-2"></i>
+                <p class="text-slate-600 text-xs">Nenhum registro encontrado.</p>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="text-center py-8 border-t border-slate-900 mt-8">
+        <p class="text-[10px] text-slate-600 tracking-widest uppercase">
+            Sistema Financeiro <span class="text-hiro-primary font-bold">Hiro OS</span> v3.0
+        </p>
+    </footer>
+
+    <script>
+        // Configuração de Gráficos
+        Chart.defaults.font.family = "ui-sans-serif, system-ui";
+        Chart.defaults.color = '#64748b';
+        Chart.defaults.borderColor = '#1e293b';
+
+        // Dados Iniciais (Exemplo)
+        const defaultData = [
+            { id: 1, type: "Entrada", category: "Salário", desc: "Salário Mensal", value: 3500.00 },
+            { id: 2, type: "Saída", category: "Moradia", desc: "Aluguel + Luz", value: 1200.00 },
+            { id: 3, type: "Saída", category: "Alimentação", desc: "Mercado", value: 600.00 },
+            { id: 4, type: "Investimento", category: "Poupança", desc: "Reserva Emergência", value: 500.00 },
+            { id: 5, type: "Investimento", category: "Ações", desc: "Compra FIIs", value: 200.00 }
+        ];
+
+        let transactions = JSON.parse(localStorage.getItem('hiroFinanceV3')) || defaultData;
+        
+        // Elementos DOM
+        const form = document.getElementById('transaction-form');
+        const tableBody = document.getElementById('table-body');
+        const emptyMsg = document.getElementById('empty-msg');
+        let chartPieInstance = null;
+        let chartBarInstance = null;
+
+        // --- FUNÇÕES ---
+
+        function saveToLocal() {
+            localStorage.setItem('hiroFinanceV3', JSON.stringify(transactions));
+            updateDashboard();
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const type = document.getElementById('input-type').value;
+            const desc = document.getElementById('input-desc').value;
+            const category = document.getElementById('input-category').value;
+            const value = parseFloat(document.getElementById('input-value').value);
+
+            transactions.push({ id: Date.now(), type, desc, category, value });
+            form.reset();
+            saveToLocal();
+
+            // Feedback visual no botão
+            const btn = form.querySelector('button');
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-check"></i>';
+            btn.classList.add('bg-emerald-500', 'text-white');
+            setTimeout(() => {
+                btn.innerHTML = originalHTML;
+                btn.classList.remove('bg-emerald-500', 'text-white');
+            }, 1000);
+        });
+
+        function deleteItem(id) {
+            Swal.fire({
+                title: 'Remover?',
+                background: '#0f172a',
+                color: '#fff',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ff003c',
+                cancelButtonColor: '#334155',
+                confirmButtonText: 'Sim',
+                cancelButtonText: 'Não'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    transactions = transactions.filter(t => t.id !== id);
+                    saveToLocal();
+                }
+            })
+        }
+
+        function editItem(id) {
+            const item = transactions.find(t => t.id === id);
+            if(item) {
+                document.getElementById('input-type').value = item.type;
+                document.getElementById('input-desc').value = item.desc;
+                document.getElementById('input-category').value = item.category;
+                document.getElementById('input-value').value = item.value;
+                transactions = transactions.filter(t => t.id !== id);
+                saveToLocal();
+                document.getElementById('input-desc').focus();
+            }
+        }
+
+        function resetData() {
+            Swal.fire({
+                title: 'Zerar Painel?',
+                text: "Você perderá todo o histórico.",
+                icon: 'warning',
+                background: '#0f172a',
+                color: '#fff',
+                showCancelButton: true,
+                confirmButtonColor: '#ff003c',
+                cancelButtonColor: '#334155',
+                confirmButtonText: 'Sim, zerar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    transactions = [];
+                    saveToLocal();
+                }
+            })
+        }
+
+        function updateDashboard() {
+            // Cálculos
+            const income = transactions.filter(t => t.type === 'Entrada').reduce((acc, c) => acc + c.value, 0);
+            const expense = transactions.filter(t => t.type === 'Saída').reduce((acc, c) => acc + c.value, 0);
+            const invest = transactions.filter(t => t.type === 'Investimento').reduce((acc, c) => acc + c.value, 0);
+            
+            // Saldo agora desconta investimentos também (já que saiu da conta corrente para corretora/poupança)
+            const balance = income - expense - invest;
+
+            const fmt = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            
+            document.getElementById('display-income').innerText = fmt(income);
+            document.getElementById('display-expense').innerText = fmt(expense);
+            document.getElementById('display-invest').innerText = fmt(invest);
+            
+            const balEl = document.getElementById('display-balance');
+            balEl.innerText = fmt(balance);
+            
+            const msgEl = document.getElementById('balance-message');
+            if(balance < 0) {
+                balEl.classList.add('text-hiro-danger');
+                balEl.classList.remove('text-white');
+                msgEl.innerText = "ALERTA: Conta no vermelho!";
+                msgEl.classList.add('text-hiro-danger');
+            } else {
+                balEl.classList.add('text-white');
+                balEl.classList.remove('text-hiro-danger');
+                msgEl.innerText = "Disponível para uso";
+                msgEl.classList.remove('text-hiro-danger');
+                msgEl.classList.add('text-emerald-500');
+            }
+
+            // Renderizar Tabela
+            tableBody.innerHTML = '';
+            if(transactions.length === 0) {
+                emptyMsg.classList.remove('hidden');
+            } else {
+                emptyMsg.classList.add('hidden');
+                transactions.forEach(item => {
+                    let colorClass = '';
+                    let icon = '';
+                    
+                    if(item.type === 'Saída') {
+                        colorClass = 'text-hiro-danger';
+                        icon = '▼';
+                    } else if (item.type === 'Entrada') {
+                        colorClass = 'text-emerald-400';
+                        icon = '▲';
+                    } else {
+                        colorClass = 'text-hiro-wealth';
+                        icon = '💎';
+                    }
+
+                    const row = `
+                        <tr class="hover:bg-slate-800/50 transition border-b border-slate-800 last:border-0 group">
+                            <td class="p-4 font-medium text-slate-300 group-hover:text-white transition-all">
+                                ${item.desc}
+                            </td>
+                            <td class="p-4">
+                                <span class="text-[11px] font-semibold bg-slate-800 border border-slate-700 px-2 py-1 rounded text-slate-400">
+                                    ${item.category}
+                                </span>
+                            </td>
+                            <td class="p-4 text-center">
+                                <span class="text-xs font-bold ${colorClass}">
+                                    ${icon} ${item.type.toUpperCase()}
+                                </span>
+                            </td>
+                            <td class="p-4 text-right font-bold text-slate-200 tracking-tight">${fmt(item.value)}</td>
+                            <td class="p-4 text-center">
+                                <button onclick="editItem(${item.id})" class="text-hiro-primary hover:scale-110 transition mx-2"><i class="fa-solid fa-pen"></i></button>
+                                <button onclick="deleteItem(${item.id})" class="text-hiro-danger hover:scale-110 transition mx-2"><i class="fa-solid fa-trash"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                    tableBody.innerHTML += row;
+                });
+            }
+
+            updateCharts(income, expense, invest);
+        }
+
+        function updateCharts(income, expense, invest) {
+            // Gráfico 1: Categorias de GASTOS apenas (para ver onde o dinheiro foi queimado)
+            const catMap = {};
+            transactions.filter(t => t.type === 'Saída').forEach(t => {
+                catMap[t.category] = (catMap[t.category] || 0) + t.value;
+            });
+
+            const ctxPie = document.getElementById('chartPie').getContext('2d');
+            if (chartPieInstance) chartPieInstance.destroy();
+            
+            chartPieInstance = new Chart(ctxPie, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(catMap).length ? Object.keys(catMap) : ['Sem Gastos'],
+                    datasets: [{
+                        data: Object.keys(catMap).length ? Object.values(catMap) : [1],
+                        backgroundColor: [
+                            '#ff003c', '#ef4444', '#f97316', '#eab308', '#84cc16', 
+                            '#14b8a6', '#06b6d4', '#6366f1', '#a855f7', '#d946ef'
+                        ],
+                        borderWidth: 0,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '75%',
+                    plugins: { 
+                        legend: { position: 'right', labels: { usePointStyle: true, boxWidth: 8, font: {size: 11} } } 
+                    }
+                }
+            });
+
+            // Gráfico 2: Barras Comparativas (Ganhos vs Gastos vs Investimentos)
+            const ctxBar = document.getElementById('chartBar').getContext('2d');
+            if (chartBarInstance) chartBarInstance.destroy();
+
+            chartBarInstance = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: ['Entradas', 'Saídas', 'Investimentos'],
+                    datasets: [{
+                        label: 'R$',
+                        data: [income, expense, invest],
+                        backgroundColor: ['#10b981', '#ff003c', '#fbbf24'], // Verde, Vermelho, Dourado
+                        borderRadius: 6,
+                        barThickness: 60
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: '#1e293b' }, beginAtZero: true },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        updateDashboard();
+    </script>
+</body>
+</html>
